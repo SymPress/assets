@@ -37,11 +37,11 @@ class AttributesOutputFilter implements AssetOutputFilter
         ) {
             $tags = new \WP_HTML_Tag_Processor($html);
 
-            if (
-                $tags->next_tag(['tag_name' => $query['tag_name']])
-                && (string) $tags->get_attribute($query['source_attribute'])
-            ) {
-                return $tags;
+            // WordPress puts translations and "before" scripts in front of the external tag.
+            while ($tags->next_tag(['tag_name' => $query['tag_name']])) {
+                if ((string) $tags->get_attribute($query['source_attribute'])) {
+                    return $tags;
+                }
             }
         }
 

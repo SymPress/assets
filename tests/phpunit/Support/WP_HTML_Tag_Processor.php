@@ -11,6 +11,8 @@ if (!class_exists('WP_HTML_Tag_Processor')) {
 
         private string $updatedTag = '';
 
+        private int $offset = 0;
+
         public function __construct(
             private readonly string $html,
         ) {
@@ -27,12 +29,12 @@ if (!class_exists('WP_HTML_Tag_Processor')) {
                 return false;
             }
 
-            if (1 !== preg_match('/<' . preg_quote($tagName, '/') . '\b[^>]*>/i', $this->html, $matches)) {
+            if (1 !== preg_match('/<' . preg_quote($tagName, '/') . '\b[^>]*>/i', $this->html, $matches, PREG_OFFSET_CAPTURE, $this->offset + strlen($this->tag))) {
                 return false;
             }
 
             $this->tagName = $tagName;
-            $this->tag = $matches[0];
+            [$this->tag, $this->offset] = $matches[0];
             $this->updatedTag = $this->tag;
 
             return true;
@@ -77,8 +79,7 @@ if (!class_exists('WP_HTML_Tag_Processor')) {
                 return $this->html;
             }
 
-            return preg_replace('/' . preg_quote($this->tag, '/') . '/', $this->updatedTag, $this->html, 1)
-                ?? $this->html;
+            return substr_replace($this->html, $this->updatedTag, $this->offset, strlen($this->tag));
         }
     }
 }
