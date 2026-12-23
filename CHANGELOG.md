@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 where applicable.
 
+## 1.3.1 - 2026-12-23
+
+### Fixed
+
+- `InlineAssetOutputFilter` replaces only the external script tag. Translations and inline scripts that WordPress prints around it were removed.
+- `AttributesOutputFilter` finds the external tag behind translations and "before" scripts. Attributes such as `integrity` and `crossorigin` were missing for these scripts.
+
 ## 1.3.0 - 2026-11-23
 
 ### Changed
