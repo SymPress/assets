@@ -45,6 +45,21 @@ final class AttributesOutputFilterTest extends AbstractTestCase
         self::assertStringContainsString('data-critical="data-critical"', $result);
     }
 
+    public function testAddsAttributesBehindTranslationsAndInlineScripts(): void
+    {
+        $asset = (new Script('asset', 'https://example.test/app.js'))
+            ->withAttributes(['integrity' => 'sha384-hash']);
+        $before = '<script id="asset-js-translations">setLocaleData();</script><script id="asset-js-before">before();</script>';
+
+        $result = (new AttributesOutputFilter())(
+            $before . '<script src="https://example.test/app.js"></script>',
+            $asset,
+        );
+
+        self::assertStringStartsWith($before, $result);
+        self::assertSame(1, substr_count($result, 'integrity="sha384-hash"'));
+    }
+
     public function testKeepsInlineScriptTagsUntouched(): void
     {
         $asset = (new Script('asset', 'https://example.test/app.js'))

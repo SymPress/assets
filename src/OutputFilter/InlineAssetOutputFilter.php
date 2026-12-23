@@ -41,11 +41,11 @@ final class InlineAssetOutputFilter implements AssetOutputFilter
             if (preg_match('~</script|<!--|<script|[\x{2028}\x{2029}]~iu', $content) !== 0) {
                 return $html;
             }
-            return sprintf(
+            return $this->replaceExternalScript($html, sprintf(
                 '<script%1$s>%2$s</script>',
                 $this->attributes($asset, ['src', 'href', 'rel', 'integrity', 'defer', 'async', 'as']),
                 $this->safeRawText($content, 'script'),
-            );
+            ));
         }
 
         if ($asset instanceof Style) {
@@ -57,6 +57,21 @@ final class InlineAssetOutputFilter implements AssetOutputFilter
         }
 
         return $html;
+    }
+
+    /** Keeps the translations and inline scripts that WordPress puts around the external tag. */
+    private function replaceExternalScript(string $html, string $inline): string
+    {
+        // Matches whole elements, so a "<script src" inside an inline script is never taken for a tag.
+        return preg_replace_callback(
+            '~<script\b((?:[^>"\']++|"[^"]*"|\'[^\']*\')*+)>.*?</script\s*>~is',
+            static function (array $match) use ($inline): string {
+                $names = preg_replace('/"[^"]*"|\'[^\']*\'/', '', $match[1]) ?? '';
+
+                return preg_match('/(?:^|\s)src\s*=/i', $names) === 1 ? $inline : $match[0];
+            },
+            $html,
+        ) ?? $html;
     }
 
     private function fileContent(string $filePath): ?string

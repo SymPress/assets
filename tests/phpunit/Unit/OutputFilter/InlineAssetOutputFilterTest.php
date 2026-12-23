@@ -141,6 +141,25 @@ class InlineAssetOutputFilterTest extends AbstractTestCase
         static::assertStringNotContainsString('bad attr=', $result);
     }
 
+    public function testKeepsTranslationsAndInlineScriptsAroundTheExternalTag(): void
+    {
+        $filePath = $this->writeFile('script.js', 'console.log("$1");');
+        $asset = (new Script('app', 'https://localhost.com/script.js'))->withFilePath($filePath);
+        $before = '<script id="app-js-translations">setLocaleData();</script>' . "\n"
+            . '<script id="app-js-before" data-note="no src=here">const tag = "<script src=\'x.js\'>";</script>' . "\n";
+        $after = "\n" . '<script id="app-js-after">app.start();</script>' . "\n";
+
+        $result = $this->filterForRoot()(
+            $before . '<script src="https://localhost.com/script.js" id="app-js"></script>' . $after,
+            $asset,
+        );
+
+        static::assertStringStartsWith($before . '<script data-', $result);
+        static::assertStringContainsString('>console.log("$1");</script>', $result);
+        static::assertStringEndsWith('</script>' . $after, $result);
+        static::assertStringNotContainsString('https://localhost.com/script.js', $result);
+    }
+
     public function testInvalidUtf8StaysExternalAndKeepsTheOriginalFileBytes(): void
     {
         $bytes = "//\xff<!--<script>\nwindow.probe=true;";
